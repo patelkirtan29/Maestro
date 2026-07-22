@@ -1,0 +1,60 @@
+{
+  "_comment": "Maestro harness config — defines roles, permissions, and access routes for all agents",
+
+  "roles": {
+    "leader": {
+      "description": "Orchestrator with full access. Plans tasks, answers worker questions, synthesizes results.",
+      "allowed_tools": ["bash", "read", "write", "web_search", "web_fetch"],
+      "allowed_paths": ["*"],
+      "blocked_paths": [],
+      "can_approve_tasks": true,
+      "can_answer_questions": true,
+      "can_spawn_workers": true,
+      "max_tokens_per_turn": 32000
+    },
+    "frontend_worker": {
+      "description": "Works on UI, styles, and client-side code only.",
+      "allowed_tools": ["bash", "read", "write", "web_search", "web_fetch"],
+      "allowed_paths": ["src/", "app/", "pages/", "components/", "styles/", "public/", "assets/"],
+      "blocked_paths": ["backend/", "server/", "api/", ".env", "secrets/", "db/"],
+      "can_ask_questions": true,
+      "max_tokens_per_turn": 16000
+    },
+    "backend_worker": {
+      "description": "Works on server logic, APIs, and database schemas.",
+      "allowed_tools": ["bash", "read", "write", "web_search"],
+      "allowed_paths": ["backend/", "server/", "api/", "db/", "migrations/", "models/"],
+      "blocked_paths": ["src/frontend/", "styles/", "public/"],
+      "can_ask_questions": true,
+      "max_tokens_per_turn": 16000
+    },
+    "research_worker": {
+      "description": "Web research and documentation — read-only access, no writes to project files.",
+      "allowed_tools": ["web_search", "web_fetch", "read"],
+      "allowed_paths": ["docs/", "research/"],
+      "blocked_paths": ["src/", "backend/", ".env"],
+      "can_ask_questions": true,
+      "max_tokens_per_turn": 8000
+    },
+    "general_worker": {
+      "description": "Default worker — full project access but no system-level operations.",
+      "allowed_tools": ["bash", "read", "write", "web_search", "web_fetch"],
+      "allowed_paths": ["*"],
+      "blocked_paths": [".env", ".env.*", "secrets/"],
+      "blocked_commands": ["rm -rf /", "sudo", "curl | sh", "wget | sh"],
+      "can_ask_questions": true,
+      "max_tokens_per_turn": 16000
+    }
+  },
+
+  "session": {
+    "max_parallel_workers": 5,
+    "qa_rounds_max": 3,
+    "session_dir": ".maestro/sessions",
+    "auto_summarize": true
+  },
+
+  "task_statuses": ["pending", "in_progress", "blocked_on_question", "completed", "failed"],
+
+  "question_statuses": ["pending", "answered"]
+}

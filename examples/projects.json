@@ -1,0 +1,12 @@
+{
+  "projects": [
+   {
+      "name": "Project Name",
+      "path": "path",
+      "tasks": [
+        "Enter your tasks here, one per line. For example: 'Create a personal portfolio website to showcase my projects and skills.'"
+      ],
+      "context": "Next.js app, Tailwind CSS, deployed on Vercel"
+    }
+  ]
+}

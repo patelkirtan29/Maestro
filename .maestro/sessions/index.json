@@ -1,0 +1,67 @@
+{
+  "sessions": [
+    {
+      "id": "20260714-141205-nndl",
+      "created_at": "2026-07-14T18:12:08.524594+00:00",
+      "status": "active",
+      "projects": [
+        "NNDL"
+      ]
+    },
+    {
+      "id": "20260711-175654-strata-studio-portfolio-website",
+      "created_at": "2026-07-11T21:57:05.808529+00:00",
+      "status": "completed",
+      "projects": [
+        "Strata Studio Portfolio Website"
+      ]
+    },
+    {
+      "id": "20260709-062309-kitai",
+      "created_at": "2026-07-09T10:23:16.431939+00:00",
+      "status": "active",
+      "projects": [
+        "Kitai",
+        "GenKit"
+      ]
+    },
+    {
+      "id": "20260709-062015-portfolio",
+      "created_at": "2026-07-09T10:20:31.048151+00:00",
+      "status": "active",
+      "projects": [
+        "Portfolio",
+        "Kitai",
+        "GenKit"
+      ]
+    },
+    {
+      "id": "20260709-054850-portfolio-nav",
+      "created_at": "2026-07-09T09:48:55.381067+00:00",
+      "status": "completed",
+      "projects": [
+        "Portfolio Nav",
+        "Portfolio Home Update",
+        "Portfolio Projects Page",
+        "Portfolio About Page",
+        "Portfolio Contact Page"
+      ]
+    },
+    {
+      "id": "20260709-051233-portfolio",
+      "created_at": "2026-07-09T09:12:37.398502+00:00",
+      "status": "active",
+      "projects": [
+        "Portfolio"
+      ]
+    },
+    {
+      "id": "20260709-043418-portfolio",
+      "created_at": "2026-07-09T08:34:23.723588+00:00",
+      "status": "completed",
+      "projects": [
+        "Portfolio"
+      ]
+    }
+  ]
+}

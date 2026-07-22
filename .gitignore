@@ -1,0 +1,21 @@
+
+# Ephemeral session data — may contain resume/PII snippets in context.md, screenshots, etc.
+.maestro/sessions/*/
+!.maestro/sessions/index.json
+
+# agent logs
+.maestro/agent_log.jsonl
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+
+# permissions for the claude
+.claude/settings.json
+
+project descriptions
+!examples/projects.json
+examples/*.json
