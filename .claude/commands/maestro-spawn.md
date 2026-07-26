@@ -1,0 +1,45 @@
+Manually trigger the worker-spawning step for an existing Maestro session, right now. This command does NOT plan, decide, or guide work — the leader agent already did that (`/maestro-run` Phase 1) and wrote it to `tasks.json`. This command's only job is to take whatever pending tasks the leader already defined and actually fire the worker agents to execute them, in parallel, immediately — for when that spawn step should have happened automatically but didn't.
+
+Arguments: $ARGUMENTS — optional `<session-id>`. If omitted, use the most recently active session.
+
+---
+
+## Instructions
+
+1. **Resolve the session** — do not invent tasks or take shortcuts here:
+   - If `$ARGUMENTS` is a session ID, use it.
+   - Otherwise read `.maestro/sessions/index.json` and pick the most recent session with `status: "active"` (most recent `created_at` if there are several). If none are active, pick the single most recent session overall and tell the user you're using it.
+   - If there are no sessions at all, stop and tell the user: "No Maestro session exists yet — run `/maestro-run <spec>` first so the leader can plan tasks."
+
+2. **Load the leader's plan** — read `.maestro/sessions/<session-id>/tasks.json`. This is the leader's work, not yours to alter:
+   - If the file doesn't exist or `tasks` is empty, stop and tell the user: "The leader hasn't produced a task plan for this session yet — run `/maestro-run` (or wait for its planning phase to finish) before spawning workers."
+   - Select tasks where `status == "pending"`, plus any `status == "blocked_on_question"` tasks whose questions in `qa.json` are all `answered`.
+   - If that selection is empty, stop and tell the user: "No pending tasks to spawn for session `<session-id>` — everything is already completed, failed, or waiting on an unanswered question (check `/maestro-instances` or `python3 scripts/session_manager.py qa <session-id>`)."
+
+3. **Group and spawn** — mirror `/maestro-run` Phase 2/4 exactly, no improvisation:
+   - Group selected tasks by project, then by role.
+   - Read `.maestro/config.json` for each role's `allowed_tools` / `allowed_paths` / `blocked_paths`.
+   - Launch one worker agent per project **simultaneously, in a single message** (this is the actual trigger — do not spawn them one at a time across separate messages). Cap at 5 concurrent; batch if more.
+   - Use the exact worker agent prompt template from `/maestro-run` Phase 2 (session ID, session directory, role, project, permission policy, task list, instructions to update `tasks.json` / raise questions into `qa.json`, and the final markdown summary block). If any selected tasks were previously `blocked_on_question`, include their answers from `qa.json` in the prompt the same way Phase 4 does.
+
+4. **Log every spawn**, same convention as `/maestro-run`:
+   ```bash
+   python3 scripts/agent_log.py start <session-id> <agent-id> <role> "<project-name>"
+   ```
+   and on completion:
+   ```bash
+   python3 scripts/agent_log.py end <agent-id> completed
+   ```
+   (`failed` if the agent errored).
+
+5. **Report back** — a table of what was actually spawned, nothing more:
+
+   | Project | Role | Tasks Spawned | Result |
+   |---------|------|----------------|--------|
+
+   Then remind the user this only ran the spawn step: the leader still owns planning, answering worker questions, and final synthesis. If tasks are now `blocked_on_question`, tell them to continue with `/maestro-run` (or the leader's Q&A phase) to unblock them, not another `/maestro-spawn`.
+
+## Notes
+
+- This command never plans work itself and never writes new entries into `tasks.json` beyond what the spawned workers report — it strictly executes what the leader already decided.
+- Use it as the manual override for the one specific failure mode: the leader planned tasks, but workers never actually got spawned to run them.
