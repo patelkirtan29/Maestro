@@ -19,18 +19,10 @@ Arguments: $ARGUMENTS — optional `<session-id>`. If omitted, use the most rece
 3. **Group and spawn** — mirror `/maestro-run` Phase 2/4 exactly, no improvisation:
    - Group selected tasks by project, then by role.
    - Read `.maestro/config.json` for each role's `allowed_tools` / `allowed_paths` / `blocked_paths`.
-   - Launch one worker agent per project **simultaneously, in a single message** (this is the actual trigger — do not spawn them one at a time across separate messages). Cap at 5 concurrent; batch if more.
+   - Launch one worker agent per project **simultaneously, in a single message** (this is the actual trigger — do not spawn them one at a time across separate messages). Cap at 5 concurrent; batch if more. (This is also enforced automatically — a `PreToolUse` hook denies any spawn past `max_parallel_workers` from `.maestro/config.json` — but batch anyway rather than relying on the hard block.)
    - Use the exact worker agent prompt template from `/maestro-run` Phase 2 (session ID, session directory, role, project, permission policy, task list, instructions to update `tasks.json` / raise questions into `qa.json`, and the final markdown summary block). If any selected tasks were previously `blocked_on_question`, include their answers from `qa.json` in the prompt the same way Phase 4 does.
 
-4. **Log every spawn**, same convention as `/maestro-run`:
-   ```bash
-   python3 scripts/agent_log.py start <session-id> <agent-id> <role> "<project-name>"
-   ```
-   and on completion:
-   ```bash
-   python3 scripts/agent_log.py end <agent-id> completed
-   ```
-   (`failed` if the agent errored).
+4. **Logging is automatic** — every spawn and completion is recorded by hooks (`scripts/agent_log.py hook-start` / `hook-stop` / `hook-describe`, wired in `.claude/settings.local.json`), the same as `/maestro-run`. No manual step needed here.
 
 5. **Report back** — a table of what was actually spawned, nothing more:
 

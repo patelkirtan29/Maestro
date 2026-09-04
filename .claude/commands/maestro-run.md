@@ -25,27 +25,21 @@ Arguments: $ARGUMENTS
 
 ---
 
-## Logging agent instances
+## Logging agent instances (automatic)
 
-Every leader/worker agent spawned in this skill gets logged so `/maestro-instances` can show how many are running at any moment.
+Every Agent tool call in this project is logged automatically by hooks (`SubagentStart` / `SubagentStop` / `PostToolUse` on the `Agent` matcher, wired in `.claude/settings.local.json`, calling `scripts/agent_log.py hook-start` / `hook-stop` / `hook-describe`) — this does **not** depend on you remembering to run `agent_log.py start`/`end`. `/maestro-instances` always reflects reality, even if a run is aborted mid-session.
 
-- **Right after** an Agent tool call returns (you'll have its agent ID, even for foreground calls), run:
-  ```bash
-  python3 scripts/agent_log.py start <session-id> <agent-id> <role> "<project-name>" "<short description>"
-  ```
-  Use `role = leader` for planning/Q&A/synthesis agents (Phases 1, 3, 5) and the worker's actual role (`frontend_worker` / `backend_worker` / `research_worker` / `general_worker`) for Phases 2 and 4. Use `project = ALL` for leader steps that span every project.
-- **When that agent finishes** (synchronously, or via the background completion notification), run:
-  ```bash
-  python3 scripts/agent_log.py end <agent-id> completed
-  ```
-  (use `failed` instead of `completed` if the agent errored out).
-- Do this for every single agent spawn below — the phase instructions call it out inline as "(log it)" but the exact commands are here so they aren't repeated five times.
+The same mechanism enforces the concurrency cap: a `PreToolUse` hook (`scripts/agent_log.py gate`) reads `max_parallel_workers` from `.maestro/config.json` and **denies** any new Agent spawn once that many are already running, with a reason explaining the cap. So:
+
+- You still **should** batch sensibly (see Phase 2/4) — it's more efficient and gives cleaner results than hitting the hard block and retrying.
+- But if you miscount or forget, the hook is the actual backstop, not this instruction.
+- If you want a richer label than the auto-derived one, you may still call `python3 scripts/agent_log.py start <session-id> <agent-id> <role> "<project-name>" "<description>"` manually — it's additive, not required.
 
 ---
 
 ## Phase 1 — Leader Plans All Tasks
 
-Spawn **one leader agent** to decompose every project into structured tasks. (Log it — see "Logging agent instances" above; role=leader, project=ALL.)
+Spawn **one leader agent** to decompose every project into structured tasks. (Logged automatically — see "Logging agent instances (automatic)" above.)
 
 Leader agent prompt:
 ```
@@ -91,16 +85,16 @@ Rules for planning:
 - After writing tasks.json, print: "PLANNING COMPLETE: <N> tasks across <M> projects"
 ```
 
-Wait for the leader agent to finish, then log its completion. Read `.maestro/sessions/<session-id>/tasks.json`.
+Wait for the leader agent to finish (its completion is logged automatically). Read `.maestro/sessions/<session-id>/tasks.json`.
 
 ---
 
 ## Phase 2 — Workers Execute in Parallel
 
 Group tasks by project. Launch one worker agent **per project** simultaneously (all in one message).
-Cap at 5 concurrent agents. If more than 5 projects, batch them.
+Cap at 5 concurrent agents. If more than 5 projects, batch them. (This cap is also enforced automatically by the `gate` hook — a 6th spawn attempt gets denied with an explanation — but batch anyway rather than relying on the hard block.)
 
-Log each worker right after it's spawned (role = its assigned worker role, project = that project's name), and log its completion when it finishes.
+Each worker's start/finish is logged automatically (see "Logging agent instances (automatic)" above) — no manual step needed here.
 
 Worker agent prompt template (fill in per project):
 ```
@@ -163,7 +157,7 @@ For each task:
 
 After all workers finish, read `.maestro/sessions/<session-id>/qa.json`.
 
-If there are pending questions, spawn **one leader agent** to answer all of them (log it as role=leader, project=ALL; log its completion when done):
+If there are pending questions, spawn **one leader agent** to answer all of them (logged automatically):
 
 ```
 You are the Maestro leader. Your workers have raised questions they could not resolve.
@@ -191,7 +185,7 @@ Read `.maestro/sessions/<session-id>/context.md`, append:
 
 ## Phase 4 — Workers Resume (if any were blocked)
 
-If any tasks have status `blocked_on_question`, spawn worker agents again (log each, same convention as Phase 2) — but this time:
+If any tasks have status `blocked_on_question`, spawn worker agents again (logged automatically, same as Phase 2) — but this time:
 - Only include the previously-blocked tasks
 - Pass the Q&A answers in the prompt: "The leader answered your questions. Here are the answers: <qa entries>"
 - Workers complete the remaining tasks and update tasks.json
@@ -202,7 +196,7 @@ Repeat Phase 3 → 4 up to 3 rounds (from config `qa_rounds_max`).
 
 ## Phase 5 — Leader Synthesizes
 
-Spawn one final leader agent to write the session summary (log it as role=leader, project=ALL; log its completion when done):
+Spawn one final leader agent to write the session summary (logged automatically):
 
 ```
 You are the Maestro leader. All work is complete. Write the final session summary.

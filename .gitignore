@@ -10,8 +10,18 @@
 __pycache__/
 *.pyc
 
+# Node
+node_modules/
+
 # OS
 .DS_Store
+
+# local-only MCP server config (device-specific, may contain credentials — never commit)
+.mcp.json
+.env
+
+# per-connector OAuth credentials/tokens (device-local, never commit)
+mcp-servers/*/.credentials/
 
 # permissions for the claude
 .claude/settings.json

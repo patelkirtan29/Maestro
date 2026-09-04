@@ -16,6 +16,20 @@ No API key is required. Auth is handled by Claude Code itself.
 
 > Skills are registered in `.claude/commands/` — each `.md` file there becomes a `/command`.
 
+### `/maestro-planner`
+
+**Trigger:** User types `/maestro-planner` followed by a plain-English description of the goal (or nothing, in which case ask for one)
+
+**What to do:**
+
+1. Take the user's plain-English goal (asking for it first if not supplied). Only ask clarifying questions if a project's target directory truly can't be inferred, or the goal's project boundaries are genuinely ambiguous.
+2. Spawn one planning agent with `model: "opus"` to decompose the goal into a `projects.json`-shaped spec (see "Project spec format" below), write it to `.maestro/plans/`, and validate it with `python3 scripts/validate_spec.py <path>`, fixing and re-validating until it passes.
+3. Show the user the resulting spec and ask whether to hand off to `/maestro-run <path>` now, let them edit it first, or just save it for later.
+
+This command only produces the spec that `/maestro-run` consumes — it never spawns worker agents or touches session files itself. Full details: `.claude/commands/maestro-planner.md`.
+
+---
+
 ### `/maestro-run`
 
 **Trigger:** User types `/maestro-run` (optionally followed by a goal or path to a spec file)
@@ -97,7 +111,7 @@ Rules:
 1. Run `python3 scripts/agent_log.py status` and print the output — shows how many leader/worker agent instances are running right now, across all sessions, with agent ID, session, role, project, and running time.
 2. If the user passed `history`, run `python3 scripts/agent_log.py history 30` instead and print the recent start/end event log.
 
-**How the log gets populated:** every agent spawned during a Maestro run should be logged via `scripts/agent_log.py start <session-id> <agent-id> <role> <project>` right after it's spawned, and `scripts/agent_log.py end <agent-id> <completed|failed>` when it finishes. The log is a plain append-only file at `.maestro/agent_log.jsonl`. For a live-refreshing view in a separate terminal, run `python3 scripts/agent_log.py status --watch`.
+**How the log gets populated:** automatically, via hooks — `SubagentStart`/`SubagentStop`/`PostToolUse` (matcher `Agent`), configured in `.claude/settings.local.json`, call `scripts/agent_log.py hook-start` / `hook-stop` / `hook-describe` on every Agent tool call. This does not depend on the model remembering to log anything. The same hooks enforce `max_parallel_workers` from `.maestro/config.json`: a `PreToolUse` hook (`scripts/agent_log.py gate`) denies any Agent spawn past the cap. The log is a plain append-only file at `.maestro/agent_log.jsonl`. For a live-refreshing view in a separate terminal, run `python3 scripts/agent_log.py status --watch`. (You can still call `scripts/agent_log.py start ...` manually for a richer label — it's additive, not required.)
 
 ---
 

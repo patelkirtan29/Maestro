@@ -1,6 +1,92 @@
 {
   "sessions": [
     {
+      "id": "20260904-131648-local-gmail-mcp-connector",
+      "created_at": "2026-09-04T17:16:52.293539+00:00",
+      "status": "completed",
+      "projects": [
+        "Local Gmail MCP Connector"
+      ]
+    },
+    {
+      "id": "20260816-174309-gwu-fall-2026-graduate-course-selection-research",
+      "created_at": "2026-08-16T21:43:14.276611+00:00",
+      "status": "completed",
+      "projects": [
+        "GWU Fall 2026 Graduate Course Selection Research"
+      ]
+    },
+    {
+      "id": "20260816-134704-navionix-site-content-migration-into-strata-studio-portfolio",
+      "created_at": "2026-08-16T17:47:07.870808+00:00",
+      "status": "completed",
+      "projects": [
+        "Navionix Site Content Migration into strata-studio-portfolio"
+      ]
+    },
+    {
+      "id": "20260809-002843-academic-&-coding-tracker",
+      "created_at": "2026-08-09T04:28:47.381325+00:00",
+      "status": "completed",
+      "projects": [
+        "Academic & Coding Tracker",
+        "Wellbeing & Reflection Log",
+        "Fitness Tracker",
+        "Skill Development Coach",
+        "Tech Insights Digest",
+        "Unified Dashboard"
+      ]
+    },
+    {
+      "id": "20260808-155554-about-page-3d-photo-blend",
+      "created_at": "2026-08-08T19:55:58.732292+00:00",
+      "status": "completed",
+      "projects": [
+        "About Page 3D Photo Blend"
+      ]
+    },
+    {
+      "id": "20260807-163558-portfolio-resend-email-notifications",
+      "created_at": "2026-08-07T20:36:22.221061+00:00",
+      "status": "completed",
+      "projects": [
+        "Portfolio Resend Email Notifications"
+      ]
+    },
+    {
+      "id": "20260807-155002-portfolio-cursor-port",
+      "created_at": "2026-08-07T19:50:12.654614+00:00",
+      "status": "completed",
+      "projects": [
+        "Portfolio Cursor Port",
+        "Portfolio Contact Form Port"
+      ]
+    },
+    {
+      "id": "20260724-183450-portfolio-redesign",
+      "created_at": "2026-07-24T18:34:50+00:00",
+      "status": "completed",
+      "projects": [
+        "Portfolio Redesign \u2014 Creative Direction"
+      ]
+    },
+    {
+      "id": "20260722-105720-jobmaestro-intelligence-automation-layer",
+      "created_at": "2026-07-22T14:57:37.027941+00:00",
+      "status": "completed",
+      "projects": [
+        "JobMaestro Intelligence and Automation Layer"
+      ]
+    },
+    {
+      "id": "20260722-050000-jobmaestro-resume-automation-brainstorm",
+      "created_at": "2026-07-22T05:00:00+00:00",
+      "status": "completed",
+      "projects": [
+        "JobMaestro Resume & Automation Upgrade Brainstorm"
+      ]
+    },
+    {
       "id": "20260714-141205-nndl",
       "created_at": "2026-07-14T18:12:08.524594+00:00",
       "status": "active",
