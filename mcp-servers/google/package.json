@@ -1,8 +1,8 @@
 {
-  "name": "gmail-mcp-connector",
+  "name": "google-mcp-connector",
   "version": "0.1.0",
   "private": true,
-  "description": "Local stdio MCP server exposing read-oriented Gmail tools, backed by the official googleapis client.",
+  "description": "Local stdio MCP server exposing Gmail and Google Calendar tools (and future Google services), backed by a single shared install of the official googleapis client.",
   "type": "module",
   "engines": {
     "node": ">=20"

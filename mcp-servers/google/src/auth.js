@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // One-time (and re-run-as-needed) interactive OAuth authorization for the
-// Gmail MCP connector. Uses a loopback HTTP redirect on localhost per
-// Google's recommended flow for installed/desktop apps (RFC 8252) — this is
-// NOT the MCP server transport, just a transient helper for this script.
+// Google MCP connector (Gmail + Calendar, and future Google services). Uses
+// a loopback HTTP redirect on localhost per Google's recommended flow for
+// installed/desktop apps (RFC 8252) — this is NOT the MCP server transport,
+// just a transient helper for this script.
 //
-// Usage: npm run auth   (from mcp-servers/gmail/)
+// Usage: npm run auth   (from mcp-servers/google/)
 //
-// Requires GMAIL_MCP_CREDENTIALS_PATH to already point at a Desktop-app
+// Requires GOOGLE_MCP_CREDENTIALS_PATH to already point at a Desktop-app
 // OAuth client credentials JSON downloaded from Google Cloud Console — see
 // SETUP.md. This script does not, and cannot, create that file for you.
 
@@ -19,6 +20,10 @@ import {
   getCredentialsPath,
   getTokenPath,
   getAccountLabel,
+  isGmailSendEnabled,
+  isCalendarCreateEnabled,
+  isDriveCreateEnabled,
+  isSheetsWriteEnabled,
   ConfigError,
 } from './lib/oauth.js';
 
@@ -64,7 +69,7 @@ function waitForAuthorizationCode(oAuth2Client, scopes) {
       }
 
       res.end(
-        '<html><body><h1>Gmail MCP authorized</h1><p>You can close this tab and return to the terminal.</p></body></html>'
+        '<html><body><h1>Google MCP authorized</h1><p>You can close this tab and return to the terminal.</p></body></html>'
       );
       server.close();
       resolve(code);
@@ -83,7 +88,7 @@ function waitForAuthorizationCode(oAuth2Client, scopes) {
         scope: scopes,
       });
 
-      console.log('Open this URL in your browser to authorize Gmail MCP:\n');
+      console.log('Open this URL in your browser to authorize Google MCP:\n');
       console.log(`  ${authUrl}\n`);
       console.log(`Waiting for authorization on http://127.0.0.1:${port} ...`);
       tryOpenBrowser(authUrl);
@@ -92,7 +97,7 @@ function waitForAuthorizationCode(oAuth2Client, scopes) {
 }
 
 async function main() {
-  console.log('Gmail MCP — one-time authorization\n');
+  console.log('Google MCP (Gmail + Calendar + Drive + Sheets) — one-time authorization\n');
 
   let oAuth2Client;
   try {
@@ -112,10 +117,26 @@ async function main() {
   console.log(`Credentials: ${getCredentialsPath()}`);
   console.log(`Token will be saved to: ${getTokenPath()}`);
   console.log(`Requesting scopes:\n  ${scopes.join('\n  ')}`);
-  if (scopes.length > 1) {
-    console.log('(gmail.send included because GMAIL_MCP_ENABLE_SEND=true)');
+
+  if (isGmailSendEnabled()) {
+    console.log('(gmail.send included because GOOGLE_MCP_ENABLE_GMAIL_SEND=true)');
   } else {
-    console.log('(set GMAIL_MCP_ENABLE_SEND=true before running auth again to also request gmail.send)');
+    console.log('(set GOOGLE_MCP_ENABLE_GMAIL_SEND=true before running auth again to also request gmail.send)');
+  }
+  if (isCalendarCreateEnabled()) {
+    console.log('(calendar.events included because GOOGLE_MCP_ENABLE_CALENDAR_CREATE=true)');
+  } else {
+    console.log('(set GOOGLE_MCP_ENABLE_CALENDAR_CREATE=true before running auth again to also request calendar.events)');
+  }
+  if (isDriveCreateEnabled()) {
+    console.log('(drive.file included because GOOGLE_MCP_ENABLE_DRIVE_CREATE=true)');
+  } else {
+    console.log('(set GOOGLE_MCP_ENABLE_DRIVE_CREATE=true before running auth again to also request drive.file)');
+  }
+  if (isSheetsWriteEnabled()) {
+    console.log('(spreadsheets included because GOOGLE_MCP_ENABLE_SHEETS_WRITE=true)');
+  } else {
+    console.log('(set GOOGLE_MCP_ENABLE_SHEETS_WRITE=true before running auth again to also request full spreadsheets access)');
   }
   console.log('');
 
@@ -125,7 +146,7 @@ async function main() {
 
   console.log(`\nAuthorization complete. Token saved to:\n  ${getTokenPath()}`);
   console.log('(file permissions set to 600)');
-  console.log('\nYou can now start the Gmail MCP server.');
+  console.log('\nYou can now start the Google MCP server.');
 }
 
 main().catch((err) => {

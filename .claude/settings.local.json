@@ -4,6 +4,10 @@
       "Enter Permissions over here"
     ]
   },
+  "enabledMcpjsonServers": [
+    "google",
+    "google_personal"
+  ],
   "hooks": {
     "PreToolUse": [
       {
@@ -47,9 +51,5 @@
         ]
       }
     ]
-  },
-  "enabledMcpjsonServers": [
-    "gmail",
-    "gmail_personal"
-  ]
+  }
 }
