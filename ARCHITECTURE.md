@@ -158,7 +158,7 @@ task completed) and `archive`. The commands call it instead of editing JSON.
 | `.maestro/plans/` | planner specs | ignored |
 | `.maestro/loops/`, `.maestro/results/` | fresh-loop rounds, full result logs | ignored |
 | `.maestro/research/` | research notes and briefs | not ignored |
-| `.maestro/sessions/<id>/` | `/maestro-run` session records (manifest, tasks, qa, summary); workers write in each project's own `path` | ignored (index tracked) |
+| `.maestro/sessions/<id>/` | `/maestro-run` session records (manifest, tasks, qa, summary); workers write in each project's own `path` | ignored (index too, since 2026-10-02) |
 | `.maestro/gate_reservations.json` | concurrency-gate slot reservations (expire after 120 s) | ignored |
 
 ## 9. MCP
@@ -220,3 +220,4 @@ Pure typo fixes still get a one-line change-log entry.
 - 2026-10-02 — T-07 decided by the owner: Google MCP asks every time. `permissions.ask` for `mcp__google`/`mcp__google_personal`; bridge Codex runs disable both servers; `/maestro-run` worker prompt says role limits are advisory and Google tools prompt the owner.
 - 2026-10-02 — Closed Codex final-audit gaps (Codex paused on quota; fixed by Claude + two Sonnet workers): G1/G2 cleanup re-plans under `sessions/.state.lock`, `bridge/.lock` and `.agent_log.lock` (all log appends take it), runs serialized by `.clean.lock` (`scripts/test_maestro_clean.py`); G3 gate hook prints a deny if the launcher fails; G4 corrupt reservations deny; G5/G11 task `depends_on` with cycle/unknown checks and dependency waves in dispatch, planner asks for coherent tasks; G6 boolean watcher health and per-invocation Codex activity in panel/dashboard; G7 unknown usage stays unknown; G8 failed-turn diagnostics kept; G9 heuristic categories labelled; G10 compatibility record in `BRIDGE.md` §9b; G12 one unavailable-agent policy (owner asked → stop and report; Claude chose → do it and say so), stale counts fixed. G13 (tracking `index.json`) left to the owner.
 - 2026-10-02 — G10 closed: live light-tier check on Codex 0.159.3 ran on gpt-6-luna; sandbox allows repo writes and blocks `$HOME` and `.git/` (`BRIDGE.md` §9b).
+- 2026-10-02 — G13 decided by the owner: `.maestro/sessions/index.json` is no longer tracked. Owner's interactive Codex default switched from gpt-6-astra to gpt-6.1-sol (`~/.codex/config.toml`; backup in `.maestro/archive/`).

@@ -1,7 +1,7 @@
 
 # Ephemeral session data — may contain resume/PII snippets in context.md, screenshots, etc.
 .maestro/sessions/*/
-!.maestro/sessions/index.json
+.maestro/sessions/index.json
 .maestro/plans/*
 
 # agent logs
