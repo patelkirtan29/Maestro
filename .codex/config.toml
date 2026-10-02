@@ -1,0 +1,22 @@
+[mcp_servers.google]
+command = "/usr/local/bin/node"
+args = ["/Users/kirtan/Projects/Maestro/mcp-servers/google/src/server.js"]
+
+[mcp_servers.google.env]
+GOOGLE_MCP_CREDENTIALS_PATH = "/Users/kirtan/Projects/Maestro/mcp-servers/google/.credentials/credentials.json"
+GOOGLE_MCP_ENABLE_GMAIL_SEND = "true"
+GOOGLE_MCP_ENABLE_CALENDAR_CREATE = "true"
+GOOGLE_MCP_ENABLE_DRIVE_CREATE = "false"
+GOOGLE_MCP_ENABLE_SHEETS_WRITE = "false"
+
+[mcp_servers.google_personal]
+command = "/usr/local/bin/node"
+args = ["/Users/kirtan/Projects/Maestro/mcp-servers/google/src/server.js"]
+
+[mcp_servers.google_personal.env]
+GOOGLE_MCP_ACCOUNT_LABEL = "personal"
+GOOGLE_MCP_CREDENTIALS_PATH = "/Users/kirtan/Projects/Maestro/mcp-servers/google/.credentials/credentials.json"
+GOOGLE_MCP_ENABLE_GMAIL_SEND = "true"
+GOOGLE_MCP_ENABLE_CALENDAR_CREATE = "true"
+GOOGLE_MCP_ENABLE_DRIVE_CREATE = "true"
+GOOGLE_MCP_ENABLE_SHEETS_WRITE = "true"
