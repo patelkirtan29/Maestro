@@ -1,14 +1,8 @@
-Show the status of the last Maestro run.
+Show the status of the most recent Maestro session.
 
 ## Instructions
 
-1. Check if `workspace/` directory exists. If not, tell the user no run has happened yet.
-
-2. If `workspace/maestro_report.md` exists, read and print it.
-
-3. List all subdirectories under `workspace/`. For each subdirectory, list the files inside it (using Bash: `find workspace/ -type f | sort`).
-
-4. Print a summary table:
-   | Project | Files | Size |
-   |---------|-------|------|
-   (one row per workspace subdirectory)
+1. Run `python3 scripts/session_manager.py list` and take the first (most recent) session ID. If there are none, tell the user no `/maestro-run` session exists yet.
+2. Run `python3 scripts/session_manager.py show <session-id>` and print it (projects, task counts by status, open questions).
+3. If `.maestro/sessions/<session-id>/summary.md` exists, print it.
+4. Mention: live agents are in `python3 scripts/agent_log.py panel`; older sessions via `/maestro-sessions`.

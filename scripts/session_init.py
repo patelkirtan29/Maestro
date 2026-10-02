@@ -9,15 +9,36 @@ Outputs the session directory path so the skill can use it.
 """
 
 import json
+import re
+import secrets
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from session_state import initialize
+
+ROOT = Path(__file__).resolve().parent.parent
+SESSIONS = ROOT / ".maestro" / "sessions"
+INDEX = SESSIONS / "index.json"
+ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,99}$")
+
+
+def _slug(name: str) -> str:
+    """Lowercase, hyphen-separated, [a-z0-9-] only, at most 40 chars."""
+    s = re.sub(r"[^a-z0-9]+", "-", str(name).lower()).strip("-")
+    return s[:40].strip("-") or "run"
 
 
 def init_session(session_id: str, spec_path: str) -> str:
+    if not ID_RE.match(session_id):
+        sys.exit(f"ERROR: invalid session id {session_id!r} (allowed: a-z, 0-9, '-'); "
+                 f"generate one with: python3 scripts/session_init.py <spec-path>")
     spec = json.loads(Path(spec_path).read_text())
-    session_dir = Path(f".maestro/sessions/{session_id}")
-    session_dir.mkdir(parents=True, exist_ok=True)
+    session_dir = SESSIONS / session_id
+    SESSIONS.mkdir(parents=True, exist_ok=True)
+    try:
+        session_dir.mkdir()  # exclusive: never reuse or overwrite an existing session
+    except FileExistsError:
+        sys.exit(f"ERROR: session {session_id} already exists; generate a new id.")
 
     manifest = {
         "id": session_id,
@@ -32,13 +53,7 @@ def init_session(session_id: str, spec_path: str) -> str:
             for p in spec["projects"]
         ],
     }
-    (session_dir / "manifest.json").write_text(json.dumps(manifest, indent=2))
-
-    tasks_data = {"session_id": session_id, "tasks": []}
-    (session_dir / "tasks.json").write_text(json.dumps(tasks_data, indent=2))
-
-    qa_data = {"session_id": session_id, "questions": []}
-    (session_dir / "qa.json").write_text(json.dumps(qa_data, indent=2))
+    initialize(SESSIONS, manifest)
 
     (session_dir / "context.md").write_text(
         f"# Session Context — {session_id}\n\n"
@@ -50,26 +65,16 @@ def init_session(session_id: str, spec_path: str) -> str:
         + "\n\n## Decisions & Context\n\n_(none yet)_\n"
     )
 
-    # Register in index
-    index_path = Path(".maestro/sessions/index.json")
-    index = json.loads(index_path.read_text())
-    index["sessions"].insert(0, {
-        "id": session_id,
-        "created_at": manifest["created_at"],
-        "status": "active",
-        "projects": [p["name"] for p in manifest["projects"]],
-    })
-    index_path.write_text(json.dumps(index, indent=2))
-
-    print(str(session_dir))
+    rel = session_dir.relative_to(ROOT) if session_dir.is_relative_to(ROOT) else session_dir
+    print(str(rel))
     return str(session_dir)
 
 
 def make_session_id(spec_path: str) -> str:
     spec = json.loads(Path(spec_path).read_text())
     now = datetime.now()
-    slug = spec["projects"][0]["name"].lower().replace(" ", "-") if spec.get("projects") else "run"
-    return f"{now.strftime('%Y%m%d-%H%M%S')}-{slug}"
+    slug = _slug(spec["projects"][0]["name"]) if spec.get("projects") else "run"
+    return f"{now.strftime('%Y%m%d-%H%M%S')}-{slug}-{secrets.token_hex(2)}"
 
 
 if __name__ == "__main__":

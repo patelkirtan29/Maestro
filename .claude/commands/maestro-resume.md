@@ -66,8 +66,11 @@ Wait for user input.
 ## Step 4 — Execute based on choice
 
 **Option 1 — Continue incomplete tasks:**
-- Collect all tasks with status `pending`, `in_progress`, or `blocked_on_question`
-- For `blocked_on_question` tasks: check if qa.json has answers. If yes, include the answers in the worker prompt.
+- Run `python3 scripts/session_state.py dispatch <session-id>`; use every returned project/role group and report undispatched IDs/reasons.
+- Work in waves: after the returned workers finish, dispatch again, repeating while groups are returned. `blocked` (failed/cancelled prerequisite) and `waiting` tasks are reported, not dispatched.
+- Never select fresh in_progress claims. Explicit stale recovery uses `dispatch --reclaim-stale` and `claim --reclaim-stale` (default TTL 7200 seconds).
+- Acquire each canonical project path with `lock-project <session-id> <path>` before work. Refuse conflicts naming the holder; stale takeover requires explicit `--takeover`.
+- Resolve questions with `answer <session-id> <question-id> --text "answer"`, which returns the task to pending; include answers in worker prompts.
 - Spawn worker agents exactly as in `/maestro-run` Phase 2, but:
   - Prefix the worker prompt with the session context:
     ```
@@ -82,11 +85,12 @@ Wait for user input.
 
 **Option 2 — Add new tasks:**
 - Ask: "Describe the new tasks you want to add (project name and what to do):"
-- Spawn a leader agent to incorporate the new tasks into tasks.json, then run Phase 2.
+- Spawn a leader agent to write additions to a temporary plan file and run `python3 scripts/session_state.py add-tasks <session-id> <plan-file>`, then run Phase 2. Never edit session JSON directly.
 
 **Option 3 — Re-run a specific task:**
 - Ask: "Enter the task ID to re-run:"
-- Spawn one worker agent for just that task, with full context from the session.
+- Run `python3 scripts/session_state.py retry <session-id> <task-id>` (only failed/blocked/cancelled tasks), then dispatch that task using the Phase 2 project lock and claim protocol, with full context.
+- After workers and Q&A finish, finalize via `set-session-status <session-id> derive`; never set completed unconditionally.
 
 **Option 4 — Show summary:**
 - Print the contents of `summary.md` if it exists, otherwise print tasks.json in a readable format.

@@ -1,105 +1,115 @@
 {
   "sessions": [
     {
+      "id": "20260927-022500-maestro-lightweight-orchestration-setup",
+      "created_at": "2026-09-27T06:25:00.527836+00:00",
+      "status": "completed",
+      "projects": [
+        "Maestro Lightweight Orchestration Setup"
+      ]
+    },
+    {
+      "id": "20260926-165133-maestro-multi-provider-architecture-review",
+      "created_at": "2026-09-26T20:51:33.072729+00:00",
+      "status": "completed",
+      "projects": [
+        "Maestro Multi-Provider Architecture Review"
+      ]
+    },
+    {
+      "id": "20260920-190317-ftp-protocol-specification-document",
+      "created_at": "2026-09-20T23:03:20.927187+00:00",
+      "status": "completed",
+      "projects": [
+        "FTP Protocol Specification Document"
+      ]
+    },
+    {
+      "id": "20260919-120836-mern-beginner-foundations",
+      "created_at": "2026-09-19T16:08:52.344219+00:00",
+      "status": "completed",
+      "projects": [
+        "MERN Beginner Foundations",
+        "MERN Intermediate Full Stack",
+        "PERN and SQL Track",
+        "Senior Level 5 to 6 Year Topics",
+        "DevOps Testing and Career Track",
+        "Guide Index and Assembly"
+      ]
+    },
+    {
+      "id": "20260918-192713-ferzberz-fizzbuzz-kata-fix",
+      "created_at": "2026-09-18T23:27:22.646681+00:00",
+      "status": "completed",
+      "projects": [
+        "FerzBerz FizzBuzz Kata Fix"
+      ]
+    },
+    {
+      "id": "20260918-163250-ferzberz-fizzbuzz-test-failure-diagnosis-and-fix",
+      "created_at": "2026-09-18T20:32:54.948367+00:00",
+      "status": "completed",
+      "projects": [
+        "FerzBerz FizzBuzz Test Failure Diagnosis and Fix"
+      ]
+    },
+    {
+      "id": "20260916-123310-aws-academy-cloud-foundations-apa-lab-report",
+      "created_at": "2026-09-16T16:33:14.320195+00:00",
+      "status": "completed",
+      "projects": [
+        "AWS Academy Cloud Foundations APA Lab Report"
+      ]
+    },
+    {
+      "id": "20260911-152858-repo-viewer",
+      "created_at": "2026-09-11T19:29:25.015434+00:00",
+      "status": "completed",
+      "projects": [
+        "Repo Viewer"
+      ]
+    },
+    {
+      "id": "20260910-144031-tasknotes-scaffold-and-30-35-h-re-budget",
+      "created_at": "2026-09-10T18:40:31.999405+00:00",
+      "status": "active",
+      "projects": [
+        "TaskNotes scaffold and 30-35 h re-budget",
+        "DSA and System Design week tasks",
+        "AI-ML and Sources week tasks",
+        "Projects Master gates and application quotas",
+        "Timeline wire-up views and verification"
+      ]
+    },
+    {
+      "id": "20260906-043419-vault-architecture-&-master-roadmap",
+      "created_at": "2026-09-06T08:34:25.757268+00:00",
+      "status": "completed",
+      "projects": [
+        "Vault Architecture & Master Roadmap",
+        "DSA & Coding Interview Track",
+        "System Design, Distributed Systems, Cloud & Databases Track",
+        "AI/ML, LLM Engineering, Agents, Harness & Evals Track",
+        "Build Portfolio: Projects & Open-Source Contributions",
+        "Sources, Truths & Living Trends Feed"
+      ],
+      "progress": "78/78 tasks complete",
+      "completed_at": "2026-09-06T11:26:17-04:00"
+    },
+    {
+      "id": "20260906-041027-screenshot-to-code-local-dev-setup",
+      "created_at": "2026-09-06T08:10:30.562052+00:00",
+      "status": "completed",
+      "projects": [
+        "screenshot-to-code local dev setup"
+      ]
+    },
+    {
       "id": "20260904-131648-local-gmail-mcp-connector",
       "created_at": "2026-09-04T17:16:52.293539+00:00",
       "status": "completed",
       "projects": [
         "Local Gmail MCP Connector"
-      ]
-    },
-    {
-      "id": "20260816-174309-gwu-fall-2026-graduate-course-selection-research",
-      "created_at": "2026-08-16T21:43:14.276611+00:00",
-      "status": "completed",
-      "projects": [
-        "GWU Fall 2026 Graduate Course Selection Research"
-      ]
-    },
-    {
-      "id": "20260816-134704-navionix-site-content-migration-into-strata-studio-portfolio",
-      "created_at": "2026-08-16T17:47:07.870808+00:00",
-      "status": "completed",
-      "projects": [
-        "Navionix Site Content Migration into strata-studio-portfolio"
-      ]
-    },
-    {
-      "id": "20260809-002843-academic-&-coding-tracker",
-      "created_at": "2026-08-09T04:28:47.381325+00:00",
-      "status": "completed",
-      "projects": [
-        "Academic & Coding Tracker",
-        "Wellbeing & Reflection Log",
-        "Fitness Tracker",
-        "Skill Development Coach",
-        "Tech Insights Digest",
-        "Unified Dashboard"
-      ]
-    },
-    {
-      "id": "20260808-155554-about-page-3d-photo-blend",
-      "created_at": "2026-08-08T19:55:58.732292+00:00",
-      "status": "completed",
-      "projects": [
-        "About Page 3D Photo Blend"
-      ]
-    },
-    {
-      "id": "20260807-163558-portfolio-resend-email-notifications",
-      "created_at": "2026-08-07T20:36:22.221061+00:00",
-      "status": "completed",
-      "projects": [
-        "Portfolio Resend Email Notifications"
-      ]
-    },
-    {
-      "id": "20260807-155002-portfolio-cursor-port",
-      "created_at": "2026-08-07T19:50:12.654614+00:00",
-      "status": "completed",
-      "projects": [
-        "Portfolio Cursor Port",
-        "Portfolio Contact Form Port"
-      ]
-    },
-    {
-      "id": "20260724-183450-portfolio-redesign",
-      "created_at": "2026-07-24T18:34:50+00:00",
-      "status": "completed",
-      "projects": [
-        "Portfolio Redesign \u2014 Creative Direction"
-      ]
-    },
-    {
-      "id": "20260722-105720-jobmaestro-intelligence-automation-layer",
-      "created_at": "2026-07-22T14:57:37.027941+00:00",
-      "status": "completed",
-      "projects": [
-        "JobMaestro Intelligence and Automation Layer"
-      ]
-    },
-    {
-      "id": "20260722-050000-jobmaestro-resume-automation-brainstorm",
-      "created_at": "2026-07-22T05:00:00+00:00",
-      "status": "completed",
-      "projects": [
-        "JobMaestro Resume & Automation Upgrade Brainstorm"
-      ]
-    },
-    {
-      "id": "20260714-141205-nndl",
-      "created_at": "2026-07-14T18:12:08.524594+00:00",
-      "status": "active",
-      "projects": [
-        "NNDL"
-      ]
-    },
-    {
-      "id": "20260711-175654-strata-studio-portfolio-website",
-      "created_at": "2026-07-11T21:57:05.808529+00:00",
-      "status": "completed",
-      "projects": [
-        "Strata Studio Portfolio Website"
       ]
     },
     {
@@ -122,29 +132,9 @@
       ]
     },
     {
-      "id": "20260709-054850-portfolio-nav",
-      "created_at": "2026-07-09T09:48:55.381067+00:00",
-      "status": "completed",
-      "projects": [
-        "Portfolio Nav",
-        "Portfolio Home Update",
-        "Portfolio Projects Page",
-        "Portfolio About Page",
-        "Portfolio Contact Page"
-      ]
-    },
-    {
       "id": "20260709-051233-portfolio",
       "created_at": "2026-07-09T09:12:37.398502+00:00",
       "status": "active",
-      "projects": [
-        "Portfolio"
-      ]
-    },
-    {
-      "id": "20260709-043418-portfolio",
-      "created_at": "2026-07-09T08:34:23.723588+00:00",
-      "status": "completed",
       "projects": [
         "Portfolio"
       ]

@@ -22,27 +22,47 @@ def validate(path: str) -> None:
         print(f"ERROR: Invalid JSON — {e}")
         sys.exit(1)
 
-    if "projects" not in data or not isinstance(data["projects"], list):
-        print("ERROR: Top-level key 'projects' must be a list.")
+    if not isinstance(data, dict) or not isinstance(data.get("projects"), list):
+        print("ERROR: Top-level must be an object with a 'projects' list.")
+        sys.exit(1)
+    if not data["projects"]:
+        print("ERROR: 'projects' is empty — add at least one project.")
         sys.exit(1)
 
     errors = []
     warnings = []
 
     for i, proj in enumerate(data["projects"]):
+        if not isinstance(proj, dict):
+            errors.append(f"projects[{i}]: must be an object")
+            continue
         prefix = f"projects[{i}] ({proj.get('name', '?')})"
 
-        if not proj.get("name"):
-            errors.append(f"{prefix}: missing 'name'")
+        if not isinstance(proj.get("name"), str) or not proj["name"].strip():
+            errors.append(f"{prefix}: 'name' must be a non-empty string")
 
         proj_path = proj.get("path")
-        if not proj_path:
+        if not proj_path or not isinstance(proj_path, str):
             errors.append(f"{prefix}: missing 'path' (must be absolute path to the project directory)")
+        elif not Path(proj_path).is_absolute():
+            errors.append(f"{prefix}: 'path' must be absolute, got {proj_path!r}")
         elif not Path(proj_path).exists():
             warnings.append(f"{prefix}: path does not exist yet: {proj_path}")
 
-        if not proj.get("tasks") or not isinstance(proj["tasks"], list) or len(proj["tasks"]) == 0:
+        tasks = proj.get("tasks")
+        if not isinstance(tasks, list) or not tasks:
             errors.append(f"{prefix}: 'tasks' must be a non-empty list of strings")
+        else:
+            for j, t in enumerate(tasks):
+                if not isinstance(t, str) or not t.strip():
+                    errors.append(f"{prefix}: tasks[{j}] must be a non-empty string")
+
+        if "tier" in proj and proj["tier"] not in ("standard", "fast"):
+            errors.append(f"{prefix}: 'tier' must be \"standard\" or \"fast\"")
+        if "context" in proj and not isinstance(proj["context"], dict):
+            errors.append(f"{prefix}: 'context' must be an object")
+        if "description" in proj and not isinstance(proj["description"], str):
+            errors.append(f"{prefix}: 'description' must be a string")
 
     if errors:
         print("Validation FAILED:")
