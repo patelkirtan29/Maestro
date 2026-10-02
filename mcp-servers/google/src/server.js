@@ -524,7 +524,7 @@ server.registerTool(
       q: query,
       pageSize: clampMaxEvents(maxResults),
       pageToken,
-      fields: 'nextPageToken, files(id, name, mimeType, modifiedTime, size, webViewLink, parents)',
+      fields: 'nextPageToken,files(id,name,mimeType,modifiedTime,size,webViewLink,parents)',
     });
     return textResult({
       files: res.data.files || [],
@@ -549,7 +549,7 @@ server.registerTool(
     const drive = await getDrive();
     const res = await drive.files.get({
       fileId,
-      fields: 'id, name, mimeType, modifiedTime, size, webViewLink, parents, description',
+      fields: 'id,name,mimeType,modifiedTime,size,webViewLink,parents,description',
     });
     return textResult(res.data);
   })
@@ -585,7 +585,7 @@ if (isDriveCreateEnabled()) {
           mimeType: mimeType || 'text/plain',
           body: content,
         },
-        fields: 'id, name, webViewLink',
+        fields: 'id,name,webViewLink',
       });
       return textResult({ fileId: res.data.id, name: res.data.name, webViewLink: res.data.webViewLink, status: 'created' });
     })
@@ -633,7 +633,7 @@ server.registerTool(
     const sheets = await getSheets();
     const res = await sheets.spreadsheets.get({
       spreadsheetId,
-      fields: 'properties.title, sheets(properties(sheetId,title,gridProperties))',
+      fields: 'properties.title,sheets(properties(sheetId,title,gridProperties))',
     });
     return textResult({
       spreadsheetTitle: res.data.properties?.title || null,
@@ -641,6 +641,55 @@ server.registerTool(
     });
   })
 );
+
+// ---------------------------------------------------------------------------
+// sheets_create_spreadsheet — opt-in only (GOOGLE_MCP_ENABLE_SHEETS_WRITE=true).
+// ---------------------------------------------------------------------------
+if (isSheetsWriteEnabled()) {
+  server.registerTool(
+    'sheets_create_spreadsheet',
+    {
+      title: 'Create a Google Sheet',
+      description: `Create a new, empty Google Spreadsheet with the given title (optionally seeding the first sheet's values). Only available because GOOGLE_MCP_ENABLE_SHEETS_WRITE=true is set; requires the spreadsheets scope (re-run npm run auth after enabling this for the first time).${accountSuffix}`,
+      inputSchema: {
+        title: z.string().describe('Spreadsheet title.'),
+        sheetTitle: z.string().optional().describe('Title for the first sheet tab (default "Sheet1").'),
+        values: z.array(z.array(z.union([z.string(), z.number(), z.boolean(), z.null()]))).optional().describe('Optional 2D array of row values to seed starting at A1.'),
+      },
+    },
+    withErrorHandling(async ({ title, sheetTitle, values }) => {
+      const sheets = await getSheets();
+      const res = await sheets.spreadsheets.create({
+        requestBody: {
+          properties: { title },
+          sheets: sheetTitle ? [{ properties: { title: sheetTitle } }] : undefined,
+        },
+        fields: 'spreadsheetId,spreadsheetUrl,properties.title,sheets(properties(sheetId,title))',
+      });
+      const spreadsheetId = res.data.spreadsheetId;
+      if (values && values.length) {
+        const firstSheet = res.data.sheets?.[0]?.properties?.title || sheetTitle || 'Sheet1';
+        await sheets.spreadsheets.values.update({
+          spreadsheetId,
+          range: `${firstSheet}!A1`,
+          valueInputOption: 'USER_ENTERED',
+          requestBody: { values },
+        });
+      }
+      return textResult({
+        spreadsheetId,
+        spreadsheetUrl: res.data.spreadsheetUrl,
+        title: res.data.properties?.title,
+        sheets: res.data.sheets?.map((s) => s.properties),
+        status: 'created',
+      });
+    })
+  );
+} else {
+  console.error(
+    'sheets_create_spreadsheet is disabled (set GOOGLE_MCP_ENABLE_SHEETS_WRITE=true to enable; requires re-running npm run auth for the spreadsheets scope).'
+  );
+}
 
 // ---------------------------------------------------------------------------
 // sheets_update_values — opt-in only (GOOGLE_MCP_ENABLE_SHEETS_WRITE=true).
