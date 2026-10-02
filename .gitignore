@@ -2,6 +2,7 @@
 # Ephemeral session data — may contain resume/PII snippets in context.md, screenshots, etc.
 .maestro/sessions/*/
 !.maestro/sessions/index.json
+.maestro/plans/*
 
 # agent logs
 .maestro/agent_log.jsonl
@@ -29,3 +30,23 @@ mcp-servers/*/.credentials/
 project descriptions
 !examples/projects.json
 examples/*.json
+
+# worksspace files
+workspace
+workspace/*
+
+# agent bridge logs
+.maestro/bridge/
+.maestro/bridge-fresh/
+.maestro/archive/
+.maestro/gate_reservations.json
+.maestro/.gate.lock
+.maestro/sessions/.index.lock
+.maestro/.agent_log.lock
+.maestro/.clean.lock
+.maestro/sessions/.state.lock
+.maestro/results/
+
+architecture
+.maestro/loops/
+.maestro/results/

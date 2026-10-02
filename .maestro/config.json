@@ -49,6 +49,7 @@
 
   "session": {
     "max_parallel_workers": 5,
+    "agent_ttl_minutes": 120,
     "qa_rounds_max": 3,
     "session_dir": ".maestro/sessions",
     "auto_summarize": true

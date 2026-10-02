@@ -2,12 +2,19 @@
   "permissions": {
     "allow": [
       "Enter Permissions over here"
+    ],
+    "ask": [
+      "mcp__google",
+      "mcp__google_personal"
     ]
   },
   "enabledMcpjsonServers": [
     "google",
     "google_personal"
   ],
+  "skillOverrides": {
+    "maestro-clean": "off"
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -15,7 +22,16 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 scripts/agent_log.py gate 2>/dev/null || true"
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/agent_log.py\" gate 2>/dev/null || printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Maestro gate could not run (python3 or scripts/agent_log.py failed to start). Fix it, or test with: python3 scripts/agent_log.py gate < /dev/null\"}}'"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/bridge.py\" hook-guard 2>/dev/null || true"
           }
         ]
       }
@@ -26,7 +42,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 scripts/agent_log.py hook-describe 2>/dev/null || true"
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/agent_log.py\" hook-describe 2>/dev/null || true"
           }
         ]
       }
@@ -36,7 +52,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 scripts/agent_log.py hook-start 2>/dev/null || true"
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/agent_log.py\" hook-start 2>/dev/null || true"
           }
         ]
       }
@@ -46,7 +62,41 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 scripts/agent_log.py hook-stop 2>/dev/null || true"
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/agent_log.py\" hook-stop 2>/dev/null || true"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/bridge.py\" watch --daemon >/dev/null 2>&1 || true"
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/maestro_clean.py\" --auto >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/bridge.py\" inbox claude --unread --hook 2>/dev/null || true"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/arch_check.py\" 2>/dev/null || true"
           }
         ]
       }
