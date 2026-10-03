@@ -50,3 +50,5 @@ workspace/*
 architecture
 .maestro/loops/
 .maestro/results/
+
+.vscode/

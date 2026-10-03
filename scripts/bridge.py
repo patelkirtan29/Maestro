@@ -21,7 +21,8 @@ Exchange budget (dynamic)
     the conversation pauses and waits for the owner (`extend`).
 
 Usage
-    python3 scripts/bridge.py send --from claude --to codex [--conv ID | --thread-from CONV] [--effort auto|quick|standard|deep|N] [MESSAGE | -]
+    python3 scripts/bridge.py send --from claude --to codex [--conv ID | --thread-from CONV] [--effort auto|quick|standard|deep|N] [--cwd DIR] [MESSAGE | -]
+                                                    # --cwd: the repo the agent works in (default: Maestro); fixed per conv
                                                     # each conv has its own agent thread; --thread-from opens a
                                                     # new conv that continues CONV's thread (e.g. an escalation retry)
     python3 scripts/bridge.py watch                 # daemon; wakes CLI agents
@@ -48,6 +49,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -170,14 +172,14 @@ def _classify(text: str) -> str:
     return "other"
 
 
-def _run_group(argv, stdin, env, timeout, on_start=None, claim=None):
+def _run_group(argv, stdin, env, timeout, on_start=None, claim=None, cwd=None):
     """Run argv in its own process group; on timeout kill the whole group (agent CLIs spawn helpers).
 
     Returns (returncode, stdout, stderr, timed_out).
     """
     def spawn():
         return subprocess.Popen(argv, stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env, cwd=ROOT,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env, cwd=cwd or ROOT,
                                 start_new_session=True)
     if claim:
         # Selection, cancellation and PID publication share the state lock. An interrupt
@@ -373,6 +375,44 @@ def _build_argv(spec: dict, thread: str, out: Path, prompt: str, tier: str = Non
     return argv
 
 
+MCP_OVERRIDE_RE = re.compile(r"^mcp_servers\.([^.=]+)\.")
+
+
+def _codex_mcp_servers(cwd: Path) -> set:
+    """MCP server names Codex will load for cwd: user config plus project configs from cwd up to the git root."""
+    files = [Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "config.toml"]
+    d = Path(cwd)
+    while True:
+        files.append(d / ".codex" / "config.toml")
+        if (d / ".git").exists() or d.parent == d:
+            break
+        d = d.parent
+    names = set()
+    for f in files:
+        try:
+            names |= set(tomllib.loads(f.read_text()).get("mcp_servers", {}))
+        except (OSError, tomllib.TOMLDecodeError):
+            continue
+    return names
+
+
+def _drop_undefined_mcp_overrides(argv: list, cwd: Path) -> list:
+    """Remove `-c mcp_servers.<name>.…` overrides for servers not defined for cwd.
+
+    Codex rejects an override that creates a server with no transport, so a disable
+    flag for a Maestro-only server breaks runs in another repo.
+    """
+    defined, out, i = _codex_mcp_servers(cwd), [], 0
+    while i < len(argv):
+        m = MCP_OVERRIDE_RE.match(argv[i + 1]) if argv[i] == "-c" and i + 1 < len(argv) else None
+        if m and m.group(1) not in defined:
+            i += 2
+            continue
+        out.append(argv[i])
+        i += 1
+    return out
+
+
 def _budget_totals(c: dict) -> None:
     c.setdefault("consumed", 0)
     c.setdefault("ceiling", HARD_CEILING)
@@ -396,9 +436,17 @@ def _parse_directive(text: str):
 
 # ---------- commands ----------
 
+def _resolve_cwd(cwd: str) -> str:
+    path = Path(cwd).expanduser().resolve()
+    if not path.is_dir():
+        sys.exit(f"--cwd {cwd} is not a directory")
+    return str(path)
+
+
 def cmd_send(sender: str, to: str, body: str, conv: str = None, effort: str = "auto",
-             thread_from: str = None, tier: str = None) -> dict:
+             thread_from: str = None, tier: str = None, cwd: str = None) -> dict:
     agents = _agents()
+    cwd = _resolve_cwd(cwd) if cwd else None
     if to not in agents:
         sys.exit(f"unknown agent '{to}' (known: {', '.join(agents)})")
     if agents[to].get("kind") == "cli" and not agents[to].get("enabled", True):
@@ -415,8 +463,15 @@ def cmd_send(sender: str, to: str, body: str, conv: str = None, effort: str = "a
             src = st["convs"].get(thread_from, {}).get("threads", {}).get(to)
             if not src:
                 sys.exit(f"conv {thread_from} has no {to} thread to continue")
+            src_cwd = st["convs"][thread_from].get("cwd", str(ROOT))
+            if cwd and cwd != src_cwd:
+                sys.exit(f"conv {thread_from} works in {src_cwd}; a thread can't move to another repo, "
+                         "start a new conversation instead")
+            cwd = src_cwd
         if conv and conv in st["convs"]:
             c = st["convs"][conv]
+            if cwd and cwd != c.get("cwd", str(ROOT)):
+                sys.exit(f"conv {conv} works in {c.get('cwd', ROOT)}; start a new conversation for {cwd}")
             kind, n, _ = _parse_directive(body)
             if kind == "done":
                 c["status"] = "done"
@@ -426,7 +481,8 @@ def cmd_send(sender: str, to: str, body: str, conv: str = None, effort: str = "a
             conv = conv or datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:4]
             budget = int(effort) if effort.isdigit() else EFFORT_BUDGET.get(effort) or _auto_budget(body)
             st["convs"][conv] = {"budget": min(budget, HARD_CEILING), "status": "open",
-                                 "participants": sorted({sender, to}), "created": _now(), "threads": {}}
+                                 "participants": sorted({sender, to}), "created": _now(), "threads": {},
+                                 "cwd": cwd or str(ROOT)}
             if thread_from:
                 st["convs"][conv]["threads"][to] = src
                 st["convs"][conv]["thread_from"] = thread_from
@@ -459,7 +515,7 @@ def _build_prompt(msg: dict, conv: dict, agent: str) -> str:
         f"[Maestro bridge] Message from {msg['from']} to {agent}. conv={msg['conv']} "
         f"id={msg['id']} remaining_exchanges={conv['budget']}"
         + (f" model_tier={msg['tier']}" if msg.get("tier") else "") + "\n"
-        f"Repo: {ROOT}\n\n"
+        f"Repo: {conv.get('cwd', ROOT)}\n\n"
         f"{msg['body']}\n\n"
         "---\n"
         "Bridge rules: your FINAL message is delivered back automatically — do not run bridge.py yourself. "
@@ -600,9 +656,15 @@ def _codex_model(thread: str):
     if thread:
         hits = sorted(CODEX_SESSIONS.glob(f"**/rollout-*{thread}.jsonl"))
         if hits:
-            found = re.findall(r'"model":"([^"]+)"', hits[-1].read_text(errors="ignore")[-200000:])
-            if found:
-                return found[-1]
+            # the last turn_context records the model that actually ran (message text can mention others)
+            for line in reversed(hits[-1].read_text(errors="ignore").splitlines()):
+                if '"turn_context"' in line:
+                    try:
+                        m = (json.loads(line).get("payload") or {}).get("model")
+                    except json.JSONDecodeError:
+                        continue
+                    if m:
+                        return m
     cfg = Path.home() / ".codex" / "config.toml"
     if cfg.exists():
         m = re.search(r'^\s*model\s*=\s*"([^"]+)"', cfg.read_text(), re.M)
@@ -633,15 +695,18 @@ def _wake(agent: str, spec: dict, msg: dict, conv: dict, thread: str):
             return False, "", thread, f"AUTH precheck failed (exit {rc}): {seen.strip()[:300]}"
         if spec.get("precheck_expect") and spec["precheck_expect"].lower() not in seen.lower():
             return False, "", thread, f"AUTH precheck failed (expected '{spec['precheck_expect']}'): {seen.strip()[:300]}"
+    if conv.get("cwd") and not Path(conv["cwd"]).is_dir():
+        return False, "", thread, f"CWD {conv['cwd']} no longer exists; start a new conversation"
     prompt = _build_prompt(msg, conv, agent)
     with tempfile.TemporaryDirectory() as td:
         out = Path(td) / "last.txt"
         tmpl = spec["resume"] if thread else spec["start"]
-        argv = _build_argv(spec, thread, out, prompt, msg.get("tier"))
+        argv = _drop_undefined_mcp_overrides(_build_argv(spec, thread, out, prompt, msg.get("tier")),
+                                             conv.get("cwd") or ROOT)
         stdin = prompt if "-" in tmpl else None
         try:
             rc, pout, perr, late = _run_group(argv, stdin, env, AGENT_TIMEOUT_SECONDS,
-                                              claim=msg)
+                                              claim=msg, cwd=conv.get("cwd"))
         except InterruptedError:
             return False, "", thread, "INTERRUPTED by owner"
         except OSError as e:
@@ -717,7 +782,7 @@ def _process_one() -> bool:
     end = {"event": "end", "agent_id": log_id, "status": "completed" if ok else "failed"}
     if failure:
         end["failure"] = failure
-    model = (_codex_model(thread) if agent == "codex" else None) or model
+    model = (_codex_model(thread) if agent == "codex" else None) or tier_model or model
     if model:
         end["model"] = model
     if _LAST_USAGE:
@@ -741,6 +806,7 @@ def _process_one() -> bool:
         if thread and st["resets"].get(agent, 0) == reset_gen:  # a new-thread during the turn wins
             c.setdefault("threads", {})[agent] = thread
             st["threads"][agent] = thread
+        sender_override = None
         verdict = _parse_tier(reply) if ok and spec.get("tiers") else None
         cur = msg.get("tier") or "standard"
         if verdict and TIER_RANK[verdict[0]] > TIER_RANK.get(cur, 1) and not msg.get("escalated_from"):
@@ -752,6 +818,7 @@ def _process_one() -> bool:
             _append_message(rerun)
             body = (f"[bridge] {agent} judged {msg['id']} needs the {verdict[0]} tier "
                     f"({verdict[1] or 'no reason given'}); re-running it as {rerun['id']}.")
+            sender_override = "bridge"
         elif ok:
             if verdict and TIER_RANK[verdict[0]] < TIER_RANK.get(cur, 1):
                 c["tier"] = verdict[0]  # cheaper model for follow-ups, as the agent suggested
@@ -774,7 +841,7 @@ def _process_one() -> bool:
             if c["status"] != "interrupted":
                 c["status"] = "error"
         _append_message({"id": "m-" + uuid.uuid4().hex[:10], "ts": _now(), "conv": msg["conv"],
-                         "from": agent if ok else "bridge", "to": msg["from"], "body": body,
+                         "from": sender_override or (agent if ok else "bridge"), "to": msg["from"], "body": body,
                          "reply_to": msg["id"], "budget_left": c["budget"], "conv_status": c["status"]})
         _write_json(STATE, st)
     return True
@@ -1021,6 +1088,7 @@ def cmd_selftest() -> None:
         slowkid = [sys.executable, "-c", "import subprocess, sys, time; "
                    f"k = subprocess.Popen(['sleep', '60']); open({str(kidpid)!r}, 'w').write(str(k.pid)); time.sleep(60)"]
         sleeper = [sys.executable, "-c", "import time; time.sleep(30)"]
+        pwd = [sys.executable, "-c", "import os, sys; sys.stdin.read(); print('cwd=' + os.getcwd()); print('BRIDGE: continue')", "-"]
         _write_json(AGENTS, {"claude": {"kind": "interactive"},
                              "fake": {"kind": "cli", "enabled": True, "parser": "fake", "start": fake, "resume": fake},
                              "off": {"kind": "cli", "enabled": False, "parser": "fake", "start": fake, "resume": fake},
@@ -1034,7 +1102,8 @@ def cmd_selftest() -> None:
                              "noisy": {"kind": "cli", "enabled": True, "parser": "fake", "start": noisy, "resume": noisy},
                              "flaky": {"kind": "cli", "enabled": True, "parser": "fake", "start": flaky, "resume": flaky},
                              "slowkid": {"kind": "cli", "enabled": True, "parser": "fake", "start": slowkid, "resume": slowkid},
-                             "sleeper": {"kind": "cli", "enabled": True, "parser": "fake", "start": sleeper, "resume": sleeper}})
+                             "sleeper": {"kind": "cli", "enabled": True, "parser": "fake", "start": sleeper, "resume": sleeper},
+                             "pwd": {"kind": "cli", "enabled": True, "parser": "fake", "start": pwd, "resume": pwd}})
         checks = []
         m = cmd_send("claude", "fake", "hello", effort="quick")
         conv = m["conv"]
@@ -1088,6 +1157,68 @@ def cmd_selftest() -> None:
             checks.append(("--thread-from without a thread refused", False))
         except SystemExit:
             checks.append(("--thread-from without a thread refused", True))
+        repo = BRIDGE_DIR / "other-repo"
+        repo.mkdir()
+        rconv = cmd_send("claude", "pwd", "where", effort="quick", cwd=str(repo))["conv"]
+        cmd_watch(once=True)
+        last = [x for x in _messages() if x["conv"] == rconv][-1]
+        checks.append(("--cwd runs the agent in that repo", f"cwd={repo.resolve()}" in last["body"]))
+        checks.append(("--cwd is named in the prompt",
+                       f"Repo: {repo.resolve()}" in _build_prompt(last, _state()["convs"][rconv], "pwd")))
+        dconv = cmd_send("claude", "pwd", "where", effort="quick")["conv"]
+        cmd_watch(once=True)
+        last = [x for x in _messages() if x["conv"] == dconv][-1]
+        checks.append(("no --cwd runs in Maestro", f"cwd={ROOT}" in last["body"]))
+        for label, kwargs in (("--cwd change within a conv refused", {"conv": rconv, "cwd": str(ROOT)}),
+                              ("--cwd that isn't a directory refused", {"cwd": str(repo / "missing")})):
+            try:
+                cmd_send("claude", "pwd", "x", **kwargs)
+                checks.append((label, False))
+            except SystemExit:
+                checks.append((label, True))
+        _state_now = _state()
+        _state_now["convs"][rconv]["threads"]["pwd"] = "pwd-thread"
+        _write_json(STATE, _state_now)
+        try:
+            cmd_send("claude", "pwd", "x", thread_from=rconv, cwd=str(ROOT))
+            checks.append(("--thread-from into another repo refused", False))
+        except SystemExit:
+            checks.append(("--thread-from into another repo refused", True))
+        inherit = cmd_send("claude", "pwd", "x", thread_from=rconv)["conv"]
+        st_legacy = _state()
+        st_legacy["convs"]["legacy-conv"] = {"budget": 2, "status": "open", "participants": ["claude", "pwd"],
+                                             "created": _now(), "threads": {}}
+        _write_json(STATE, st_legacy)
+        cmd_send("claude", "pwd", "where", conv="legacy-conv")
+        cmd_watch(once=True)
+        last = [x for x in _messages() if x["conv"] == "legacy-conv"][-1]
+        checks.append(("conv without cwd runs in Maestro", f"cwd={ROOT}" in last["body"]))
+        gone = BRIDGE_DIR / "gone-repo"
+        gone.mkdir()
+        gconv = cmd_send("claude", "pwd", "where", effort="quick", cwd=str(gone))["conv"]
+        gone.rmdir()
+        cmd_watch(once=True)
+        last = [x for x in _messages() if x["conv"] == gconv][-1]
+        checks.append(("deleted cwd fails the turn without pausing the agent",
+                       last["from"] == "bridge" and "no longer exists" in last["body"] and "pwd" not in _state()["paused"]))
+        home, proj, bare = BRIDGE_DIR / "codex-home", BRIDGE_DIR / "proj", BRIDGE_DIR / "bare"
+        for d in (home, proj / ".codex", proj / ".git", bare / ".git"):
+            d.mkdir(parents=True)
+        (proj / ".codex" / "config.toml").write_text('[mcp_servers.google]\ncommand = "node"\n')
+        old_home = os.environ.get("CODEX_HOME")
+        os.environ["CODEX_HOME"] = str(home)
+        try:
+            flags = ["codex", "-c", "mcp_servers.google.enabled=false", "-c", 'sandbox_mode="workspace-write"', "-"]
+            checks.append(("mcp disable kept where the server is defined",
+                           _drop_undefined_mcp_overrides(flags, proj) == flags))
+            checks.append(("mcp disable dropped where the server is undefined",
+                           _drop_undefined_mcp_overrides(flags, bare) == ["codex", "-c", 'sandbox_mode="workspace-write"', "-"]))
+        finally:
+            if old_home is None:
+                os.environ.pop("CODEX_HOME", None)
+            else:
+                os.environ["CODEX_HOME"] = old_home
+        checks.append(("--thread-from keeps the source repo", _state()["convs"][inherit]["cwd"] == str(repo.resolve())))
         checks.append(("auto effort sizes budget", _auto_budget("implement the parser") == 8 and _auto_budget("hi") == 2))
         PRECHECK_TIMEOUT_SECONDS = 1
         for name in ("nocmd", "hang", "loggedout"):
@@ -1423,11 +1554,11 @@ def main(argv: list) -> None:
     if cmd == "send":
         sender, to = opt("--from", "claude"), opt("--to")
         conv, effort, thread_from = opt("--conv"), opt("--effort", "auto"), opt("--thread-from")
-        tier = opt("--tier")
+        tier, cwd = opt("--tier"), opt("--cwd")
         if not to:
             sys.exit("send needs --to")
         body = sys.stdin.read() if rest == ["-"] or not rest else " ".join(rest)
-        cmd_send(sender, to, body.strip(), conv, effort, thread_from, tier)
+        cmd_send(sender, to, body.strip(), conv, effort, thread_from, tier, cwd)
     elif cmd == "watch":
         if flag("--daemon"):
             cmd_daemon()

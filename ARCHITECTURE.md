@@ -89,6 +89,12 @@ Full final design: [`BRIDGE.md`](BRIDGE.md). Summary:
   earlier conversation's thread (used by `escalate`). `--thread-from` with
   `--conv` is refused. `new-thread <agent>` clears all of an agent's threads and
   bumps a reset counter so an in-flight turn cannot write the old thread back.
+- **Working directory:** each conversation stores one absolute `cwd`
+  (`send --cwd <repo>`, default Maestro) used for every start and resume and the
+  prompt's `Repo:` line; changing it mid-conversation or via `--thread-from` is
+  refused. `-c mcp_servers.<name>.…` overrides are dropped for servers Codex
+  doesn't define in that repo (an override for an undefined server fails Codex's
+  config load). Bridge state and the watcher stay in Maestro.
 - **Precheck:** before each wake the agent's precheck runs with a 10 s timeout;
   non-zero exit, missing command, timeout or a missing expected string pauses
   **only that agent** (`paused (precheck|auth)`), marks the message delivered,
@@ -96,7 +102,7 @@ Full final design: [`BRIDGE.md`](BRIDGE.md). Summary:
 - **Quota/auth pause:** errors matching quota/rate-limit patterns or `AUTH`
   pause the agent until the owner runs `unpause`.
 - **Failures** get a category (precheck / auth / payment / limit pause the agent; timeout / interrupted / service / transport / other only fail); each wake runs in its own process group, killed whole on timeout. `interrupt <conv>` / `release <conv>` stop and resume a conversation. `send` refuses paused agents.
-- **Tests:** `python3 scripts/bridge.py selftest` (offline, fake agents, 69 checks); script tests `python3 -m unittest discover -s scripts -p 'test_*.py'`.
+- **Tests:** `python3 scripts/bridge.py selftest` (offline, fake agents, 80 checks); script tests `python3 -m unittest discover -s scripts -p 'test_*.py'`.
 
 ## 5. Skills
 
@@ -221,3 +227,5 @@ Pure typo fixes still get a one-line change-log entry.
 - 2026-10-02 — Closed Codex final-audit gaps (Codex paused on quota; fixed by Claude + two Sonnet workers): G1/G2 cleanup re-plans under `sessions/.state.lock`, `bridge/.lock` and `.agent_log.lock` (all log appends take it), runs serialized by `.clean.lock` (`scripts/test_maestro_clean.py`); G3 gate hook prints a deny if the launcher fails; G4 corrupt reservations deny; G5/G11 task `depends_on` with cycle/unknown checks and dependency waves in dispatch, planner asks for coherent tasks; G6 boolean watcher health and per-invocation Codex activity in panel/dashboard; G7 unknown usage stays unknown; G8 failed-turn diagnostics kept; G9 heuristic categories labelled; G10 compatibility record in `BRIDGE.md` §9b; G12 one unavailable-agent policy (owner asked → stop and report; Claude chose → do it and say so), stale counts fixed. G13 (tracking `index.json`) left to the owner.
 - 2026-10-02 — G10 closed: live light-tier check on Codex 0.159.3 ran on gpt-6-luna; sandbox allows repo writes and blocks `$HOME` and `.git/` (`BRIDGE.md` §9b).
 - 2026-10-02 — G13 decided by the owner: `.maestro/sessions/index.json` is no longer tracked. Owner's interactive Codex default switched from gpt-6-astra to gpt-6.1-sol (`~/.codex/config.toml`; backup in `.maestro/archive/`).
+- 2026-10-02 — Bridge: logged Codex model now comes from the rollout's last `turn_context` (was the last `"model"` string, which message text can contain); tier-escalation notes are sent as `bridge`, not the agent. First real self-escalation (sol → astra) verified in the rollout.
+- 2026-10-02 — Bridge: per-conversation working directory (`send --cwd`), so Codex can work in other repos (first: JobMaestro); MCP disable overrides dropped where the server isn't defined. Selftest 69 → 80; live check: Codex ran in JobMaestro, could write there, was blocked from Maestro, and resume kept the directory.

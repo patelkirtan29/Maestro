@@ -2,7 +2,7 @@
 
 **Status:** accepted 2026-10-02, after a Claude–Codex review (bridge conversation
 `20261002-133425-7d0e`). **Code:** [`scripts/bridge.py`](scripts/bridge.py).
-**Tests:** `python3 scripts/bridge.py selftest` (69 checks, offline, fake agents).
+**Tests:** `python3 scripts/bridge.py selftest` (80 checks, offline, fake agents).
 
 The bridge lets Claude Code (the interactive leader) and CLI agents (Codex today,
 Gemini later) message each other without the owner relaying anything.
@@ -64,6 +64,7 @@ CLI can never fall back to API billing.
 | a follow-up in the same topic | `send --conv <id> "…"` | same conversation's thread |
 | to continue a finished topic (e.g. an `escalate` retry) | `send --thread-from <id> "…"` | new conversation seeded with that thread |
 | to forget everything | `new-thread <agent>` | clears the agent's thread from every conversation |
+| to work in another repo | `send --cwd /path/to/repo "…"` | fresh; the agent runs in that repo for the whole conversation |
 
 Rules agreed in review:
 - `--thread-from` always starts a **new** conversation; combining it with
@@ -71,6 +72,16 @@ Rules agreed in review:
   The new conversation receives an independent allowance, even when sharing a thread.
 - `--thread-from` is refused when the source conversation has no thread for that
   agent.
+- **Working directory:** each conversation stores one absolute `cwd` (default: the
+  Maestro repo) and uses it for every start, resume and the prompt's `Repo:` line.
+  `--cwd` that differs from an existing conversation's, or from a `--thread-from`
+  source's, is refused; `--thread-from` without `--cwd` keeps the source's repo.
+  Bridge state, logs and the watcher stay in Maestro, and the agent never writes
+  them: the watcher posts its reply.
+- `-c mcp_servers.<name>.…` overrides in `agents.json` are dropped for a server
+  that no Codex config for that `cwd` defines (user config, plus `.codex/config.toml`
+  from `cwd` up to the git root); Codex rejects an override that creates a server
+  with no transport.
 - **Reset guard:** `new-thread` bumps `st.resets[agent]`. A turn captures the
   counter when it starts and writes its returned thread back only if the counter
   is unchanged, for both the conversation thread and the display thread.
